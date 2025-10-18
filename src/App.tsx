@@ -9,7 +9,6 @@ import { BrowsePage } from "./components/BrowsePage";
 import { ManuscriptSubmission } from "./components/ManuscriptSubmission";
 import { ProfileSetup } from "./components/ProfileSetup";
 import { HomePage } from "./components/HomePage";
-import { JournalsPage } from "./components/JournalsPage";
 import { SubmissionsPage } from "./components/SubmissionsPage";
 import { ArticleDetailPage } from "./components/ArticleDetailPage";
 import { EditorDashboard } from "./components/EditorDashboard";
@@ -39,7 +38,7 @@ export default function App() {
         setActiveTab("article");
       } else if (hash.startsWith("search=")) {
         setActiveTab("browse");
-      } else if (["home", "journals", "dashboard", "browse", "submit", "submissions", "editor", "reviewer", "subscription", "institutional"].includes(hash)) {
+      } else if (["home", "dashboard", "browse", "submit", "submissions", "editor", "reviewer", "subscription", "institutional"].includes(hash)) {
         setActiveTab(hash as TabType);
       }
     };
@@ -227,10 +226,6 @@ function Content({ activeTab, articleId }: { activeTab: TabType; articleId: Id<"
 
   if (activeTab === "home") {
     return <HomePage />;
-  }
-
-  if (activeTab === "journals") {
-    return <JournalsPage />;
   }
 
   if (activeTab === "browse") {
