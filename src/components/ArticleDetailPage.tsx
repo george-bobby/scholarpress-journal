@@ -10,6 +10,7 @@ interface ArticleDetailPageProps {
 
 export function ArticleDetailPage({ articleId }: ArticleDetailPageProps) {
   const [isBookmarking, setIsBookmarking] = useState(false);
+  const [showPayment, setShowPayment] = useState(false);
 
   const article = useQuery(api.articles.getArticleById, { id: articleId });
   const access = useQuery(api.articles.checkArticleAccess, { articleId });
@@ -18,6 +19,7 @@ export function ArticleDetailPage({ articleId }: ArticleDetailPageProps) {
   const addBookmark = useMutation(api.bookmarks.addBookmark);
   const removeBookmark = useMutation(api.bookmarks.removeBookmark);
   const incrementDownload = useMutation(api.articles.incrementDownloadCount);
+  const purchaseArticle = useMutation(api.subscriptions.purchaseArticle);
 
   const handleBookmark = async () => {
     setIsBookmarking(true);
@@ -37,6 +39,15 @@ export function ArticleDetailPage({ articleId }: ArticleDetailPageProps) {
   };
 
   const handleDownload = async () => {
+    if (!access?.hasAccess) {
+      if (access?.reason === "Payment required") {
+        setShowPayment(true);
+        return;
+      }
+      toast.error(access?.reason || "Access denied");
+      return;
+    }
+
     try {
       await incrementDownload({ id: articleId });
       // In a real app, this would trigger the PDF download
@@ -46,7 +57,60 @@ export function ArticleDetailPage({ articleId }: ArticleDetailPageProps) {
     }
   };
 
+  const handlePurchase = async () => {
+    try {
+      await purchaseArticle({ articleId });
+      toast.success("Article purchased successfully!");
+      setShowPayment(false);
+    } catch (error) {
+      toast.error("Purchase failed");
+    }
+  };
 
+  const initializeRazorpay = () => {
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
+  const handleRazorpayPayment = async () => {
+    if (!article?.price) return;
+
+    const res = await initializeRazorpay();
+    if (!res) {
+      toast.error("Razorpay SDK failed to load");
+      return;
+    }
+
+    const options = {
+      key: "rzp_test_RELuxFZ60AjYX5",
+      amount: article.price,
+      currency: "INR",
+      name: "ScholarPress",
+      description: `Purchase: ${article.title}`,
+      handler: async function (response: any) {
+        try {
+          await handlePurchase();
+        } catch (error) {
+          toast.error("Payment verification failed");
+        }
+      },
+      prefill: {
+        name: "User",
+        email: "user@example.com",
+      },
+      theme: {
+        color: "#2563eb",
+      },
+    };
+
+    const paymentObject = new (window as any).Razorpay(options);
+    paymentObject.open();
+  };
 
   if (!article) {
     return (
@@ -100,8 +164,8 @@ export function ArticleDetailPage({ articleId }: ArticleDetailPageProps) {
               onClick={handleBookmark}
               disabled={isBookmarking}
               className={`p-3 rounded-full transition-colors ${isBookmarked
-                ? "text-yellow-600 bg-yellow-100 hover:bg-yellow-200"
-                : "text-gray-400 bg-gray-100 hover:bg-gray-200"
+                  ? "text-yellow-600 bg-yellow-100 hover:bg-yellow-200"
+                  : "text-gray-400 bg-gray-100 hover:bg-gray-200"
                 }`}
             >
               <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
@@ -149,8 +213,16 @@ export function ArticleDetailPage({ articleId }: ArticleDetailPageProps) {
               onClick={handleDownload}
               className="flex-1 px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
             >
-              Download PDF
+              {access?.hasAccess ? "Download PDF" : "Purchase & Download"}
             </button>
+            {!access?.hasAccess && access?.reason === "Payment required" && (
+              <button
+                onClick={handleRazorpayPayment}
+                className="px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors"
+              >
+                Pay with Razorpay
+              </button>
+            )}
           </div>
         </div>
 
@@ -185,7 +257,31 @@ export function ArticleDetailPage({ articleId }: ArticleDetailPageProps) {
         )}
       </div>
 
-
+      {/* Payment Modal */}
+      {showPayment && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+            <h3 className="text-xl font-bold text-gray-900 mb-4">Purchase Article</h3>
+            <p className="text-gray-600 mb-6">
+              This article requires payment to access. Price: ${(article.price || 0) / 100}
+            </p>
+            <div className="flex gap-4">
+              <button
+                onClick={handleRazorpayPayment}
+                className="flex-1 px-4 py-2 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 transition-colors"
+              >
+                Pay with Razorpay
+              </button>
+              <button
+                onClick={() => setShowPayment(false)}
+                className="px-4 py-2 bg-gray-300 text-gray-700 font-medium rounded-md hover:bg-gray-400 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

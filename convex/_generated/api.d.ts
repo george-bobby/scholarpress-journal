@@ -23,11 +23,13 @@ import type * as integrations from "../integrations.js";
 import type * as journals from "../journals.js";
 import type * as manuscripts from "../manuscripts.js";
 import type * as notifications from "../notifications.js";
+import type * as payments from "../payments.js";
 import type * as profiles from "../profiles.js";
 import type * as reviews from "../reviews.js";
 import type * as router from "../router.js";
 import type * as sampleData from "../sampleData.js";
 import type * as sso from "../sso.js";
+import type * as subscriptions from "../subscriptions.js";
 
 /**
  * A utility for referencing Convex functions in your app's API.
@@ -48,11 +50,13 @@ declare const fullApi: ApiFromModules<{
   journals: typeof journals;
   manuscripts: typeof manuscripts;
   notifications: typeof notifications;
+  payments: typeof payments;
   profiles: typeof profiles;
   reviews: typeof reviews;
   router: typeof router;
   sampleData: typeof sampleData;
   sso: typeof sso;
+  subscriptions: typeof subscriptions;
 }>;
 export declare const api: FilterApi<
   typeof fullApi,

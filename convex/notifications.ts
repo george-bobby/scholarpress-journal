@@ -75,7 +75,9 @@ export const createNotification = mutation({
 		type: v.union(
 			v.literal('review_assigned'),
 			v.literal('review_due'),
-			v.literal('manuscript_status')
+			v.literal('manuscript_status'),
+			v.literal('payment_reminder'),
+			v.literal('subscription_expiry')
 		),
 		title: v.string(),
 		message: v.string(),

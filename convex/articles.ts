@@ -204,9 +204,34 @@ export const checkArticleAccess = query({
 		const article = await ctx.db.get(args.articleId);
 
 		if (!article) return { hasAccess: false, reason: 'Article not found' };
+		if (article.isOpenAccess) return { hasAccess: true, reason: 'Open access' };
 		if (!userId) return { hasAccess: false, reason: 'Login required' };
 
-		// All authenticated users have access to all articles
-		return { hasAccess: true, reason: 'Authenticated user' };
+		// Check if user has purchased this article
+		const purchases = await ctx.db
+			.query('purchases')
+			.withIndex('by_user', (q) => q.eq('userId', userId))
+			.filter((q) => q.eq(q.field('articleId'), args.articleId))
+			.collect();
+
+		const purchase = purchases.length > 0 ? purchases[0] : null;
+
+		if (purchase) return { hasAccess: true, reason: 'Previously purchased' };
+
+		// Check if user has active subscription
+		const subscription = await ctx.db
+			.query('subscriptions')
+			.withIndex('by_user', (q) => q.eq('userId', userId))
+			.filter((q) => q.eq(q.field('status'), 'active'))
+			.filter((q) => q.gt(q.field('endDate'), Date.now()))
+			.first();
+
+		if (subscription) return { hasAccess: true, reason: 'Active subscription' };
+
+		return {
+			hasAccess: false,
+			reason: 'Payment required',
+			price: article.price,
+		};
 	},
 });

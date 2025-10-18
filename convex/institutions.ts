@@ -215,3 +215,55 @@ export const approveMembership = mutation({
 		return args.membershipId;
 	},
 });
+
+export const createInstitutionalSubscription = mutation({
+	args: {
+		institutionId: v.id('institutions'),
+		planType: v.union(
+			v.literal('institutional_basic'),
+			v.literal('institutional_premium')
+		),
+		maxUsers: v.number(),
+		paymentId: v.string(),
+	},
+	handler: async (ctx, args) => {
+		const userId = await getAuthUserId(ctx);
+		if (!userId) throw new Error('Not authenticated');
+
+		const institution = await ctx.db.get(args.institutionId);
+		if (!institution) throw new Error('Institution not found');
+
+		// Check if user is institution admin
+		if (institution.adminId !== userId) {
+			throw new Error('Not authorized');
+		}
+
+		const startDate = Date.now();
+		const endDate = startDate + 365 * 24 * 60 * 60 * 1000; // 1 year
+
+		return await ctx.db.insert('institutionalSubscriptions', {
+			institutionId: args.institutionId,
+			planType: args.planType,
+			status: 'active',
+			startDate,
+			endDate,
+			maxUsers: args.maxUsers,
+			currentUsers: 0,
+			paymentId: args.paymentId,
+			autoRenew: true,
+		});
+	},
+});
+
+export const getInstitutionalSubscription = query({
+	args: { institutionId: v.id('institutions') },
+	handler: async (ctx, args) => {
+		return await ctx.db
+			.query('institutionalSubscriptions')
+			.withIndex('by_institution', (q) =>
+				q.eq('institutionId', args.institutionId)
+			)
+			.filter((q) => q.eq(q.field('status'), 'active'))
+			.first();
+	},
+});

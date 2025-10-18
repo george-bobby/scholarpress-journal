@@ -36,6 +36,10 @@ export function NotificationCenter() {
         return "⏰";
       case "manuscript_status":
         return "📄";
+      case "payment_reminder":
+        return "💳";
+      case "subscription_expiry":
+        return "⚠️";
       default:
         return "🔔";
     }

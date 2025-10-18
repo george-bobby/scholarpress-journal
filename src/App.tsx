@@ -14,7 +14,7 @@ import { SubmissionsPage } from "./components/SubmissionsPage";
 import { ArticleDetailPage } from "./components/ArticleDetailPage";
 import { EditorDashboard } from "./components/EditorDashboard";
 import { ReviewerDashboard } from "./components/ReviewerDashboard";
-
+import { SubscriptionPage } from "./components/SubscriptionPage";
 import { NotificationCenter } from "./components/NotificationCenter";
 import { AIAssistant } from "./components/AIAssistant";
 import { InstitutionalDashboard } from "./components/InstitutionalDashboard";
@@ -22,7 +22,7 @@ import { InstitutionalLogin } from "./components/InstitutionalLogin";
 import { AuthModal } from "./components/AuthModal";
 import { Id } from "../convex/_generated/dataModel";
 
-type TabType = "home" | "journals" | "dashboard" | "browse" | "submit" | "submissions" | "article" | "editor" | "reviewer" | "institutional";
+type TabType = "home" | "journals" | "dashboard" | "browse" | "submit" | "submissions" | "article" | "editor" | "reviewer" | "subscription" | "institutional";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabType>("home");
@@ -39,7 +39,7 @@ export default function App() {
         setActiveTab("article");
       } else if (hash.startsWith("search=")) {
         setActiveTab("browse");
-      } else if (["home", "journals", "dashboard", "browse", "submit", "submissions", "editor", "reviewer", "institutional"].includes(hash)) {
+      } else if (["home", "journals", "dashboard", "browse", "submit", "submissions", "editor", "reviewer", "subscription", "institutional"].includes(hash)) {
         setActiveTab(hash as TabType);
       }
     };
@@ -93,7 +93,15 @@ export default function App() {
               >
                 Browse Articles
               </button>
-
+              <button
+                onClick={() => handleTabChange("subscription")}
+                className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === "subscription"
+                  ? "bg-blue-100 text-blue-700"
+                  : "text-gray-600 hover:text-gray-900"
+                  }`}
+              >
+                Pricing
+              </button>
               <Authenticated>
                 <AuthenticatedNav activeTab={activeTab} handleTabChange={handleTabChange} />
               </Authenticated>
@@ -229,7 +237,9 @@ function Content({ activeTab, articleId }: { activeTab: TabType; articleId: Id<"
     return <BrowsePage />;
   }
 
-
+  if (activeTab === "subscription") {
+    return <SubscriptionPage />;
+  }
 
   if (activeTab === "article" && articleId) {
     return <ArticleDetailPage articleId={articleId} />;

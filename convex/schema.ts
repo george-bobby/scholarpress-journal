@@ -146,12 +146,62 @@ const applicationTables = {
 		.index('by_status', ['status'])
 		.index('by_due_date', ['dueDate']),
 
+	subscriptions: defineTable({
+		userId: v.id('users'),
+		planType: v.union(
+			v.literal('free'),
+			v.literal('basic'),
+			v.literal('premium'),
+			v.literal('institutional')
+		),
+		status: v.union(
+			v.literal('active'),
+			v.literal('cancelled'),
+			v.literal('expired'),
+			v.literal('pending')
+		),
+		startDate: v.number(),
+		endDate: v.number(),
+		autoRenew: v.boolean(),
+		paymentId: v.optional(v.string()),
+		razorpaySubscriptionId: v.optional(v.string()),
+	})
+		.index('by_user', ['userId'])
+		.index('by_status', ['status']),
+
+	payments: defineTable({
+		userId: v.id('users'),
+		amount: v.number(),
+		currency: v.string(),
+		type: v.union(
+			v.literal('subscription'),
+			v.literal('article_purchase'),
+			v.literal('submission_fee')
+		),
+		status: v.union(
+			v.literal('pending'),
+			v.literal('completed'),
+			v.literal('failed'),
+			v.literal('refunded')
+		),
+		razorpayPaymentId: v.optional(v.string()),
+		razorpayOrderId: v.optional(v.string()),
+		articleId: v.optional(v.id('articles')),
+		subscriptionId: v.optional(v.id('subscriptions')),
+		createdAt: v.number(),
+		completedAt: v.optional(v.number()),
+	})
+		.index('by_user', ['userId'])
+		.index('by_status', ['status']),
+
 	notifications: defineTable({
 		userId: v.id('users'),
 		type: v.union(
 			v.literal('review_assigned'),
 			v.literal('review_due'),
-			v.literal('manuscript_status')
+			v.literal('manuscript_status'),
+			v.literal('payment_reminder'),
+			v.literal('subscription_expiry')
 		),
 		title: v.string(),
 		message: v.string(),
@@ -169,6 +219,27 @@ const applicationTables = {
 	})
 		.index('by_user', ['userId'])
 		.index('by_article', ['articleId']),
+
+	articleAccess: defineTable({
+		userId: v.id('users'),
+		articleId: v.id('articles'),
+		accessType: v.union(
+			v.literal('subscription'),
+			v.literal('purchase'),
+			v.literal('open_access')
+		),
+		grantedDate: v.number(),
+		expiryDate: v.optional(v.number()),
+	}).index('by_user_article', ['userId', 'articleId']),
+
+	purchases: defineTable({
+		userId: v.id('users'),
+		articleId: v.id('articles'),
+		amount: v.number(),
+		currency: v.string(),
+		paymentId: v.string(),
+		purchaseDate: v.number(),
+	}).index('by_user', ['userId']),
 
 	// New tables for institutional access
 	institutions: defineTable({
@@ -216,6 +287,25 @@ const applicationTables = {
 		.index('by_user', ['userId'])
 		.index('by_institution', ['institutionId'])
 		.index('by_user_institution', ['userId', 'institutionId']),
+
+	institutionalSubscriptions: defineTable({
+		institutionId: v.id('institutions'),
+		planType: v.union(
+			v.literal('institutional_basic'),
+			v.literal('institutional_premium')
+		),
+		status: v.union(
+			v.literal('active'),
+			v.literal('cancelled'),
+			v.literal('expired')
+		),
+		startDate: v.number(),
+		endDate: v.number(),
+		maxUsers: v.number(),
+		currentUsers: v.number(),
+		paymentId: v.string(),
+		autoRenew: v.boolean(),
+	}).index('by_institution', ['institutionId']),
 
 	ssoSessions: defineTable({
 		token: v.string(),
