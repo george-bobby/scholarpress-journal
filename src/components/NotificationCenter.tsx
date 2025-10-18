@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 export function NotificationCenter() {
   const [isOpen, setIsOpen] = useState(false);
-  
+
   const notifications = useQuery(api.notifications.getMyNotifications);
   const unreadCount = useQuery(api.notifications.getUnreadCount);
   const markAsRead = useMutation(api.notifications.markAsRead);
@@ -36,10 +36,6 @@ export function NotificationCenter() {
         return "⏰";
       case "manuscript_status":
         return "📄";
-      case "payment_reminder":
-        return "💳";
-      case "subscription_expiry":
-        return "⚠️";
       default:
         return "🔔";
     }
@@ -93,9 +89,8 @@ export function NotificationCenter() {
                 {notifications.map((notification) => (
                   <div
                     key={notification._id}
-                    className={`p-4 hover:bg-gray-50 cursor-pointer ${
-                      !notification.isRead ? "bg-blue-50" : ""
-                    }`}
+                    className={`p-4 hover:bg-gray-50 cursor-pointer ${!notification.isRead ? "bg-blue-50" : ""
+                      }`}
                     onClick={() => !notification.isRead && handleMarkAsRead(notification._id)}
                   >
                     <div className="flex items-start space-x-3">
@@ -104,9 +99,8 @@ export function NotificationCenter() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between">
-                          <p className={`text-sm font-medium ${
-                            !notification.isRead ? "text-gray-900" : "text-gray-600"
-                          }`}>
+                          <p className={`text-sm font-medium ${!notification.isRead ? "text-gray-900" : "text-gray-600"
+                            }`}>
                             {notification.title}
                           </p>
                           {!notification.isRead && (

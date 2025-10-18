@@ -4,18 +4,15 @@ import { api } from "../../convex/_generated/api";
 import { toast } from "sonner";
 
 export function InstitutionalDashboard() {
-  const [activeTab, setActiveTab] = useState<"overview" | "members" | "subscription" | "settings">("overview");
-  
+  const [activeTab, setActiveTab] = useState<"overview" | "members" | "settings">("overview");
+
   const myInstitution = useQuery(api.institutions.getMyInstitution);
   const institutionMembers = useQuery(
     api.institutions.getInstitutionMembers,
     myInstitution && myInstitution._id ? { institutionId: myInstitution._id } : "skip"
   );
-  const institutionalSubscription = useQuery(
-    api.institutions.getInstitutionalSubscription,
-    myInstitution && myInstitution._id ? { institutionId: myInstitution._id } : "skip"
-  );
-  
+
+
   const approveMembership = useMutation(api.institutions.approveMembership);
 
   const handleApproveMember = async (membershipId: string) => {
@@ -61,17 +58,15 @@ export function InstitutionalDashboard() {
             {[
               { key: "overview", label: "Overview" },
               { key: "members", label: "Members" },
-              { key: "subscription", label: "Subscription" },
               ...(isAdmin ? [{ key: "settings", label: "Settings" }] : []),
             ].map((tab) => (
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key as any)}
-                className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === tab.key
-                    ? "border-blue-500 text-blue-600"
-                    : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                }`}
+                className={`py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.key
+                  ? "border-blue-500 text-blue-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                  }`}
               >
                 {tab.label}
               </button>
@@ -101,38 +96,14 @@ export function InstitutionalDashboard() {
                 </div>
               </div>
 
-              {institutionalSubscription && (
-                <div className="bg-gray-50 p-4 rounded-lg">
-                  <h4 className="font-semibold text-gray-900 mb-2">Subscription Status</h4>
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <span className="text-lg font-medium text-gray-900">
-                        {institutionalSubscription.planType.replace("_", " ").toUpperCase()}
-                      </span>
-                      <p className="text-sm text-gray-600">
-                        {institutionalSubscription.currentUsers} / {institutionalSubscription.maxUsers} users
-                      </p>
-                    </div>
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                      institutionalSubscription.status === "active"
-                        ? "bg-green-100 text-green-800"
-                        : "bg-red-100 text-red-800"
-                    }`}>
-                      {institutionalSubscription.status.toUpperCase()}
-                    </span>
-                  </div>
-                  <div className="mt-2 text-sm text-gray-600">
-                    Expires: {new Date(institutionalSubscription.endDate).toLocaleDateString()}
-                  </div>
-                </div>
-              )}
+
             </div>
           )}
 
           {activeTab === "members" && (
             <div className="space-y-4">
               <h4 className="font-semibold text-gray-900">Institution Members</h4>
-              
+
               {institutionMembers === undefined ? (
                 <div className="text-center py-4">
                   <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto"></div>
@@ -154,13 +125,12 @@ export function InstitutionalDashboard() {
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            member.status === "active"
-                              ? "bg-green-100 text-green-800"
-                              : member.status === "pending"
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${member.status === "active"
+                            ? "bg-green-100 text-green-800"
+                            : member.status === "pending"
                               ? "bg-yellow-100 text-yellow-800"
                               : "bg-red-100 text-red-800"
-                          }`}>
+                            }`}>
                             {member.status.toUpperCase()}
                           </span>
                           {isAdmin && member.status === "pending" && (
@@ -180,69 +150,12 @@ export function InstitutionalDashboard() {
             </div>
           )}
 
-          {activeTab === "subscription" && (
-            <div className="space-y-6">
-              <h4 className="font-semibold text-gray-900">Subscription Management</h4>
-              
-              {institutionalSubscription ? (
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <h5 className="text-lg font-semibold text-gray-900">
-                        {institutionalSubscription.planType.replace("_", " ").toUpperCase()}
-                      </h5>
-                      <p className="text-gray-600">
-                        Active subscription for {myInstitution.name}
-                      </p>
-                    </div>
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                      institutionalSubscription.status === "active"
-                        ? "bg-green-100 text-green-800"
-                        : "bg-red-100 text-red-800"
-                    }`}>
-                      {institutionalSubscription.status.toUpperCase()}
-                    </span>
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div>
-                      <p className="text-sm text-gray-600">Users</p>
-                      <p className="text-lg font-semibold">
-                        {institutionalSubscription.currentUsers} / {institutionalSubscription.maxUsers}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600">Renewal Date</p>
-                      <p className="text-lg font-semibold">
-                        {new Date(institutionalSubscription.endDate).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                  
-                  <div className="flex gap-2">
-                    <button className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
-                      Upgrade Plan
-                    </button>
-                    <button className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50">
-                      Manage Billing
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <p className="text-gray-600 mb-4">No active institutional subscription</p>
-                  <button className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
-                    Subscribe Now
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+
 
           {activeTab === "settings" && isAdmin && (
             <div className="space-y-6">
               <h4 className="font-semibold text-gray-900">Institution Settings</h4>
-              
+
               <div className="bg-white border border-gray-200 rounded-lg p-6">
                 <h5 className="font-medium text-gray-900 mb-4">Basic Information</h5>
                 <div className="grid grid-cols-2 gap-4">
